@@ -2,7 +2,7 @@ import type { Request, Response } from "express";
 import {
   checkPasswordHash,
   hashPassword,
-  makeJWT,
+  makeAccessToken,
   makeRefreshToken,
 } from "../auth.js";
 import { config } from "../config.js";
@@ -15,7 +15,6 @@ import { readJsonBody } from "./json.js";
 type Credentials = { email: string; password: string };
 type UserResponse = Omit<User, "hashedPassword">;
 
-const accessTokenLifetimeSeconds = 60 * 60;
 const invalidCredentials = "incorrect email or password";
 
 function hasCredentials(body: unknown): body is Credentials {
@@ -79,7 +78,7 @@ export async function handlerLogin(req: Request, res: Response): Promise<void> {
     throw new UnauthorizedError(invalidCredentials);
   }
 
-  const token = makeJWT(user.id, accessTokenLifetimeSeconds, config.api.jwtSecret);
+  const token = makeAccessToken(user.id, config.api.jwtSecret);
   const refreshToken = makeRefreshToken();
   await createRefreshToken({ token: refreshToken, userId: user.id });
 

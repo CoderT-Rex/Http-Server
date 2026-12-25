@@ -14,6 +14,7 @@ import {
   middlewareMetricsInc,
 } from "./api/middleware.js";
 import { handlerReadiness } from "./api/readiness.js";
+import { handlerRefresh, handlerRevoke } from "./api/refreshTokens.js";
 import { handlerReset } from "./api/reset.js";
 import { handlerCreateUser, handlerLogin } from "./api/users.js";
 import { config } from "./config.js";
@@ -33,6 +34,8 @@ app.use(middlewareLogResponse);
 app.get("/api/healthz", handlerReadiness);
 app.post("/api/users", handlerCreateUser);
 app.post("/api/login", handlerLogin);
+app.post("/api/refresh", handlerRefresh);
+app.post("/api/revoke", handlerRevoke);
 app.get("/api/chirps", handlerGetChirps);
 app.get("/api/chirps/:chirpId", handlerGetChirp);
 app.post("/api/chirps", handlerCreateChirp);

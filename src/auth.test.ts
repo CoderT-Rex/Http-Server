@@ -7,6 +7,7 @@ import {
   extractBearerToken,
   getBearerToken,
   hashPassword,
+  makeAccessToken,
   makeJWT,
   makeRefreshToken,
   validateJWT,
@@ -88,6 +89,18 @@ describe("JWTs", () => {
       sub: userID,
       iat: issuedAt,
       exp: issuedAt + lifetime,
+      jti: expect.any(String),
+    });
+  });
+
+  it("issues distinct one-hour access tokens even within the same second", () => {
+    const first = makeAccessToken(userID, secret);
+    const second = makeAccessToken(userID, secret);
+    expect(second).not.toBe(first);
+    expect(validateJWT(second, secret)).toBe(userID);
+    expect(jwt.verify(second, secret)).toMatchObject({
+      iat: issuedAt,
+      exp: issuedAt + 3600,
     });
   });
 

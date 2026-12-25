@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import * as argon2 from "argon2";
 import type { Request } from "express";
 import jwt, { type JwtPayload } from "jsonwebtoken";
@@ -6,6 +6,7 @@ import { BadRequestError, UnauthorizedError } from "./api/errors.js";
 
 const issuer = "chirpy";
 const algorithm = "HS256";
+const accessTokenLifetimeSeconds = 60 * 60;
 type ChirpyPayload = Required<Pick<JwtPayload, "iss" | "sub" | "iat" | "exp">>;
 
 export function hashPassword(password: string): Promise<string> {
@@ -55,7 +56,11 @@ export function makeJWT(
     iat,
     exp: iat + expiresIn,
   };
-  return jwt.sign(payload, secret, { algorithm });
+  return jwt.sign(payload, secret, { algorithm, jwtid: randomUUID() });
+}
+
+export function makeAccessToken(userId: string, secret: string): string {
+  return makeJWT(userId, accessTokenLifetimeSeconds, secret);
 }
 
 export function validateJWT(tokenString: string, secret: string): string {
