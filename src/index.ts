@@ -3,6 +3,7 @@ import { handlerMetrics } from "./api/metrics.js";
 import { middlewareLogResponse, middlewareMetricsInc } from "./api/middleware.js";
 import { handlerReadiness } from "./api/readiness.js";
 import { handlerReset } from "./api/reset.js";
+import { handlerValidateChirp } from "./api/validateChirp.js";
 
 const app = express();
 const port = 8080;
@@ -10,6 +11,7 @@ const port = 8080;
 app.use(middlewareLogResponse);
 
 app.get("/api/healthz", handlerReadiness);
+app.post("/api/validate_chirp", handlerValidateChirp);
 
 app.get("/admin/metrics", handlerMetrics);
 app.post("/admin/reset", handlerReset);
