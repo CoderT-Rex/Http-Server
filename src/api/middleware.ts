@@ -25,3 +25,19 @@ export function middlewareMetricsInc(
   config.fileServerHits++;
   next();
 }
+
+export function middlewareErrorHandler(
+  err: unknown,
+  _req: Request,
+  res: Response,
+  next: NextFunction,
+): void {
+  console.log(err);
+
+  if (res.headersSent) {
+    next(err);
+    return;
+  }
+
+  res.status(500).json({ error: "Something went wrong on our end" });
+}

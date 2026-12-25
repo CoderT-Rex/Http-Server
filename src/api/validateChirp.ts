@@ -31,8 +31,7 @@ export async function handlerValidateChirp(
   }
 
   if ([...chirp.body].length > maxChirpLength) {
-    res.status(400).json({ error: "Chirp is too long" });
-    return;
+    throw new Error("Chirp is too long");
   }
 
   const cleanedBody = chirp.body.replace(/\S+/g, (word) =>
