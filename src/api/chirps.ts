@@ -18,10 +18,18 @@ const maxChirpLength = 140;
 const profaneWords = new Set(["kerfuffle", "sharbert", "fornax"]);
 
 export async function handlerGetChirps(
-  _req: Request,
+  req: Request,
   res: Response,
 ): Promise<void> {
-  const chirps = await getChirps();
+  const { authorId } = req.query;
+  if (
+    authorId !== undefined &&
+    (typeof authorId !== "string" || !uuidPattern.test(authorId))
+  ) {
+    throw new BadRequestError("authorId must be a single UUID");
+  }
+
+  const chirps = await getChirps(authorId);
   res.status(200).json(chirps);
 }
 

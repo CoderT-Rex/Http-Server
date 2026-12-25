@@ -5,8 +5,12 @@ import { chirps, type NewChirp } from "../schema.js";
 
 const foreignKeyViolation = "23503";
 
-export async function getChirps() {
-  return db.select().from(chirps).orderBy(asc(chirps.createdAt));
+export async function getChirps(authorId?: string) {
+  return db
+    .select()
+    .from(chirps)
+    .where(authorId === undefined ? undefined : eq(chirps.userId, authorId))
+    .orderBy(asc(chirps.createdAt));
 }
 
 export async function getChirp(chirpId: string) {
