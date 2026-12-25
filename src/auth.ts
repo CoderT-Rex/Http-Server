@@ -1,4 +1,10 @@
 import * as argon2 from "argon2";
+import jwt, { type JwtPayload } from "jsonwebtoken";
+import { UnauthorizedError } from "./api/errors.js";
+
+const issuer = "chirpy";
+const algorithm = "HS256";
+type ChirpyPayload = Required<Pick<JwtPayload, "iss" | "sub" | "iat" | "exp">>;
 
 export function hashPassword(password: string): Promise<string> {
   return argon2.hash(password);
@@ -9,4 +15,43 @@ export function checkPasswordHash(
   hash: string,
 ): Promise<boolean> {
   return argon2.verify(hash, password);
+}
+
+export function makeJWT(
+  userID: string,
+  expiresIn: number,
+  secret: string,
+): string {
+  const iat = Math.floor(Date.now() / 1000);
+  const payload: ChirpyPayload = {
+    iss: issuer,
+    sub: userID,
+    iat,
+    exp: iat + expiresIn,
+  };
+  return jwt.sign(payload, secret, { algorithm });
+}
+
+export function validateJWT(tokenString: string, secret: string): string {
+  let payload: JwtPayload | string;
+  try {
+    payload = jwt.verify(tokenString, secret, {
+      algorithms: [algorithm],
+      issuer,
+    });
+  } catch {
+    throw new UnauthorizedError("Invalid or expired token");
+  }
+
+  if (
+    typeof payload === "string" ||
+    typeof payload.sub !== "string" ||
+    !payload.sub.trim() ||
+    typeof payload.iat !== "number" ||
+    typeof payload.exp !== "number"
+  ) {
+    throw new UnauthorizedError("Invalid token claims");
+  }
+
+  return payload.sub;
 }

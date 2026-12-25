@@ -1,0 +1,83 @@
+import jwt from "jsonwebtoken";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { UnauthorizedError } from "./api/errors.js";
+import { checkPasswordHash, hashPassword, makeJWT, validateJWT } from "./auth.js";
+
+describe("JWTs", () => {
+  const secret = "test-only-signing-secret";
+  const userID = "test-user";
+  const issuedAt = 1_750_000_000;
+  const lifetime = 60;
+  let token: string;
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(issuedAt * 1000 + 750);
+    token = makeJWT(userID, lifetime, secret);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("signs the Chirpy issuer, user ID and timestamps in seconds", () => {
+    expect(jwt.verify(token, secret)).toEqual({
+      iss: "chirpy",
+      sub: userID,
+      iat: issuedAt,
+      exp: issuedAt + lifetime,
+    });
+  });
+
+  it("returns the user ID for a valid token", () => {
+    expect(validateJWT(token, secret)).toBe(userID);
+  });
+
+  it("rejects the token as soon as it expires", () => {
+    vi.setSystemTime((issuedAt + lifetime) * 1000);
+    expect(() => validateJWT(token, secret)).toThrow(UnauthorizedError);
+  });
+
+  it("rejects a token signed with another secret", () => {
+    const otherToken = makeJWT(userID, lifetime, "different-test-secret");
+    expect(() => validateJWT(otherToken, secret)).toThrow(UnauthorizedError);
+  });
+
+  it("rejects malformed tokens", () => {
+    expect(() => validateJWT("invalid", secret)).toThrow(UnauthorizedError);
+  });
+
+  it("rejects tokens from a different issuer", () => {
+    const other = jwt.sign({ iss: "other", sub: userID }, secret, {
+      expiresIn: lifetime,
+    });
+    expect(() => validateJWT(other, secret)).toThrow(UnauthorizedError);
+  });
+
+  it("rejects tokens without a subject", () => {
+    const noUser = jwt.sign({ iss: "chirpy" }, secret, { expiresIn: lifetime });
+    expect(() => validateJWT(noUser, secret)).toThrow(UnauthorizedError);
+  });
+
+  it("rejects tokens without an expiration", () => {
+    const noExpiry = jwt.sign({ iss: "chirpy", sub: userID }, secret);
+    expect(() => validateJWT(noExpiry, secret)).toThrow(UnauthorizedError);
+  });
+});
+
+describe("Password hashing", () => {
+  const password = "test password";
+  let hash: string;
+
+  beforeAll(async () => {
+    hash = await hashPassword(password);
+  });
+
+  it("accepts the correct password", async () => {
+    expect(await checkPasswordHash(password, hash)).toBe(true);
+  });
+
+  it("rejects a different password", async () => {
+    expect(await checkPasswordHash("another password", hash)).toBe(false);
+  });
+});
