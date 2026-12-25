@@ -1,6 +1,12 @@
 import type { Request, Response } from "express";
-import { checkPasswordHash, hashPassword, makeJWT } from "../auth.js";
+import {
+  checkPasswordHash,
+  hashPassword,
+  makeJWT,
+  makeRefreshToken,
+} from "../auth.js";
 import { config } from "../config.js";
+import { createRefreshToken } from "../db/queries/refreshTokens.js";
 import { createUser, getUserByEmail } from "../db/queries/users.js";
 import type { User } from "../db/schema.js";
 import { BadRequestError, ConflictError, UnauthorizedError } from "./errors.js";
@@ -9,7 +15,7 @@ import { readJsonBody } from "./json.js";
 type Credentials = { email: string; password: string };
 type UserResponse = Omit<User, "hashedPassword">;
 
-const maxTokenLifetimeSeconds = 60 * 60;
+const accessTokenLifetimeSeconds = 60 * 60;
 const invalidCredentials = "incorrect email or password";
 
 function hasCredentials(body: unknown): body is Credentials {
@@ -73,13 +79,9 @@ export async function handlerLogin(req: Request, res: Response): Promise<void> {
     throw new UnauthorizedError(invalidCredentials);
   }
 
-  const requestedSeconds =
-    "expiresInSeconds" in body ? body.expiresInSeconds : maxTokenLifetimeSeconds;
-  if (typeof requestedSeconds !== "number" || !Number.isFinite(requestedSeconds)) {
-    throw new BadRequestError("expiresInSeconds must be a number");
-  }
+  const token = makeJWT(user.id, accessTokenLifetimeSeconds, config.api.jwtSecret);
+  const refreshToken = makeRefreshToken();
+  await createRefreshToken({ token: refreshToken, userId: user.id });
 
-  const expiresIn = Math.min(requestedSeconds, maxTokenLifetimeSeconds);
-  const token = makeJWT(user.id, expiresIn, config.api.jwtSecret);
-  res.status(200).json({ ...userResponse(user), token });
+  res.status(200).json({ ...userResponse(user), token, refreshToken });
 }

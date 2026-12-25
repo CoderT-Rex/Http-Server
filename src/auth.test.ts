@@ -8,6 +8,7 @@ import {
   getBearerToken,
   hashPassword,
   makeJWT,
+  makeRefreshToken,
   validateJWT,
 } from "./auth.js";
 
@@ -49,6 +50,19 @@ describe("Bearer tokens on Express requests", () => {
       expect(() => getBearerToken(req)).toThrow(UnauthorizedError);
     },
   );
+});
+
+describe("Refresh tokens", () => {
+  it("generates a fresh 32-byte hex string on each call", () => {
+    const token = makeRefreshToken();
+    expect(token).toMatch(/^[0-9a-f]{64}$/);
+    expect(makeRefreshToken()).not.toBe(token);
+  });
+
+  it("cannot be used as an access token", () => {
+    const token = makeRefreshToken();
+    expect(() => validateJWT(token, "test-only-secret")).toThrow(UnauthorizedError);
+  });
 });
 
 describe("JWTs", () => {
