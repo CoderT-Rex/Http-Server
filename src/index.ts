@@ -10,6 +10,7 @@ import {
 } from "./api/middleware.js";
 import { handlerReadiness } from "./api/readiness.js";
 import { handlerReset } from "./api/reset.js";
+import { handlerCreateUser } from "./api/users.js";
 import { handlerValidateChirp } from "./api/validateChirp.js";
 import { config } from "./config.js";
 
@@ -26,6 +27,7 @@ const { port } = config.api;
 app.use(middlewareLogResponse);
 
 app.get("/api/healthz", handlerReadiness);
+app.post("/api/users", handlerCreateUser);
 app.post("/api/validate_chirp", handlerValidateChirp);
 
 app.get("/admin/metrics", handlerMetrics);

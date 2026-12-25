@@ -11,3 +11,7 @@ export async function createUser(
     .returning();
   return result;
 }
+
+export async function deleteAllUsers(): Promise<void> {
+  await db.delete(users);
+}

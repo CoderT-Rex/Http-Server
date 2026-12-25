@@ -22,3 +22,7 @@ export class ForbiddenError extends ClientError {
 export class NotFoundError extends ClientError {
   readonly statusCode = 404;
 }
+
+export class ConflictError extends ClientError {
+  readonly statusCode = 409;
+}

@@ -4,6 +4,7 @@ process.loadEnvFile();
 
 type APIConfig = {
   port: number;
+  platform: string | undefined;
   fileServerHits: number;
 };
 
@@ -28,6 +29,7 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
 export const config: { api: APIConfig; db: DBConfig } = {
   api: {
     port,
+    platform: process.env.PLATFORM,
     fileServerHits: 0,
   },
   db: {
