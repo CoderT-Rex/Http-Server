@@ -1,11 +1,13 @@
 import type { Request, Response } from "express";
-import { BadRequestError } from "./errors.js";
+import { createChirp } from "../db/queries/chirps.js";
+import { BadRequestError, NotFoundError } from "./errors.js";
 import { readJsonBody } from "./json.js";
 
 const maxChirpLength = 140;
 const profaneWords = new Set(["kerfuffle", "sharbert", "fornax"]);
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export async function handlerValidateChirp(
+export async function handlerCreateChirp(
   req: Request,
   res: Response,
 ): Promise<void> {
@@ -24,8 +26,21 @@ export async function handlerValidateChirp(
     throw new BadRequestError(`Chirp is too long. Max length is ${maxChirpLength}`);
   }
 
+  if (
+    !("userId" in chirp) ||
+    typeof chirp.userId !== "string" ||
+    !uuidPattern.test(chirp.userId)
+  ) {
+    throw new BadRequestError("A valid userId is required");
+  }
+
   const cleanedBody = chirp.body.replace(/\S+/g, (word) =>
     profaneWords.has(word.toLowerCase()) ? "****" : word,
   );
-  res.json({ cleanedBody });
+  const created = await createChirp({ body: cleanedBody, userId: chirp.userId });
+  if (!created) {
+    throw new NotFoundError("User not found");
+  }
+
+  res.status(201).json(created);
 }

@@ -8,6 +8,13 @@
       "when": 1798170561858,
       "tag": "0000_fresh_mercury",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798170991614,
+      "tag": "0001_create_chirps",
+      "breakpoints": true
     }
   ]
 }
