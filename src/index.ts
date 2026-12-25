@@ -6,21 +6,14 @@ import { handlerReset } from "./api/reset.js";
 
 const app = express();
 const port = 8080;
-const appDir = "./src/app";
 
 app.use(middlewareLogResponse);
 
-app.get("/healthz", handlerReadiness);
-app.get("/metrics", handlerMetrics);
-app.get("/reset", handlerReset);
+app.get("/api/healthz", handlerReadiness);
+app.get("/api/metrics", handlerMetrics);
+app.get("/api/reset", handlerReset);
 
-app.use("/app", middlewareMetricsInc);
-
-// Serve /app directly before express.static can redirect it to /app/.
-app.get("/app", (_req, res) => {
-  res.sendFile("index.html", { root: appDir });
-});
-app.use("/app", express.static(appDir));
+app.use("/app", middlewareMetricsInc, express.static("./src/app"));
 
 app.listen(port, "127.0.0.1", () => {
   console.log(`Chirpy is listening on http://localhost:${port}`);
