@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
+import { config } from "../config.js";
 
 export function middlewareLogResponse(
   req: Request,
@@ -13,5 +14,14 @@ export function middlewareLogResponse(
     }
   });
 
+  next();
+}
+
+export function middlewareMetricsInc(
+  _req: Request,
+  _res: Response,
+  next: NextFunction,
+): void {
+  config.fileServerHits++;
   next();
 }
