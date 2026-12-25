@@ -1,9 +1,13 @@
-import { DrizzleQueryError } from "drizzle-orm";
+import { asc, DrizzleQueryError } from "drizzle-orm";
 import postgres from "postgres";
 import { db } from "../index.js";
 import { chirps, type NewChirp } from "../schema.js";
 
 const foreignKeyViolation = "23503";
+
+export async function getChirps() {
+  return db.select().from(chirps).orderBy(asc(chirps.createdAt));
+}
 
 export async function createChirp(chirp: NewChirp) {
   try {

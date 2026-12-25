@@ -1,11 +1,19 @@
 import type { Request, Response } from "express";
-import { createChirp } from "../db/queries/chirps.js";
+import { createChirp, getChirps } from "../db/queries/chirps.js";
 import { BadRequestError, NotFoundError } from "./errors.js";
 import { readJsonBody } from "./json.js";
 
 const maxChirpLength = 140;
 const profaneWords = new Set(["kerfuffle", "sharbert", "fornax"]);
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function handlerGetChirps(
+  _req: Request,
+  res: Response,
+): Promise<void> {
+  const chirps = await getChirps();
+  res.status(200).json(chirps);
+}
 
 export async function handlerCreateChirp(
   req: Request,
