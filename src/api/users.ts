@@ -7,10 +7,11 @@ import {
 } from "../auth.js";
 import { config } from "../config.js";
 import { createRefreshToken } from "../db/queries/refreshTokens.js";
-import { createUser, getUserByEmail } from "../db/queries/users.js";
+import { createUser, getUserByEmail, updateUser } from "../db/queries/users.js";
 import type { User } from "../db/schema.js";
 import { BadRequestError, ConflictError, UnauthorizedError } from "./errors.js";
 import { readJsonBody } from "./json.js";
+import { getAuthenticatedUserId } from "./validation.js";
 
 type Credentials = { email: string; password: string };
 type UserResponse = Omit<User, "hashedPassword">;
@@ -34,10 +35,7 @@ function userResponse({ id, email, createdAt, updatedAt }: User): UserResponse {
   return { id, email, createdAt, updatedAt };
 }
 
-export async function handlerCreateUser(
-  req: Request,
-  res: Response,
-): Promise<void> {
+async function readUserCredentials(req: Request) {
   const body = await readJsonBody(req);
   if (!hasCredentials(body)) {
     throw new BadRequestError("Email and password are required");
@@ -46,13 +44,34 @@ export async function handlerCreateUser(
     throw new BadRequestError("A valid email is required");
   }
 
-  const hashedPassword = await hashPassword(body.password);
-  const user = await createUser({ email: body.email, hashedPassword });
+  return { email: body.email, hashedPassword: await hashPassword(body.password) };
+}
+
+export async function handlerCreateUser(
+  req: Request,
+  res: Response,
+): Promise<void> {
+  const credentials = await readUserCredentials(req);
+  const user = await createUser(credentials);
   if (!user) {
     throw new ConflictError("Email is already in use");
   }
 
   res.status(201).json(userResponse(user));
+}
+
+export async function handlerUpdateUser(
+  req: Request,
+  res: Response,
+): Promise<void> {
+  const userId = getAuthenticatedUserId(req);
+  const credentials = await readUserCredentials(req);
+  const user = await updateUser(userId, credentials);
+  if (!user) {
+    throw new UnauthorizedError("Invalid token subject");
+  }
+
+  res.status(200).json(userResponse(user));
 }
 
 async function authenticate(body: Credentials): Promise<User | undefined> {

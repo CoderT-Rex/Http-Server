@@ -16,7 +16,7 @@ import {
 import { handlerReadiness } from "./api/readiness.js";
 import { handlerRefresh, handlerRevoke } from "./api/refreshTokens.js";
 import { handlerReset } from "./api/reset.js";
-import { handlerCreateUser, handlerLogin } from "./api/users.js";
+import { handlerCreateUser, handlerLogin, handlerUpdateUser } from "./api/users.js";
 import { config } from "./config.js";
 
 const migrationClient = postgres(config.db.url, { max: 1 });
@@ -33,6 +33,7 @@ app.use(middlewareLogResponse);
 
 app.get("/api/healthz", handlerReadiness);
 app.post("/api/users", handlerCreateUser);
+app.put("/api/users", handlerUpdateUser);
 app.post("/api/login", handlerLogin);
 app.post("/api/refresh", handlerRefresh);
 app.post("/api/revoke", handlerRevoke);

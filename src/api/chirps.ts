@@ -1,13 +1,11 @@
 import type { Request, Response } from "express";
-import { getBearerToken, validateJWT } from "../auth.js";
-import { config } from "../config.js";
 import { createChirp, getChirp, getChirps } from "../db/queries/chirps.js";
 import { BadRequestError, NotFoundError, UnauthorizedError } from "./errors.js";
 import { readJsonBody } from "./json.js";
+import { getAuthenticatedUserId, uuidPattern } from "./validation.js";
 
 const maxChirpLength = 140;
 const profaneWords = new Set(["kerfuffle", "sharbert", "fornax"]);
-const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function handlerGetChirps(
   _req: Request,
@@ -34,11 +32,7 @@ export async function handlerCreateChirp(
   req: Request,
   res: Response,
 ): Promise<void> {
-  const userId = validateJWT(getBearerToken(req), config.api.jwtSecret);
-  if (!uuidPattern.test(userId)) {
-    throw new UnauthorizedError("Invalid token subject");
-  }
-
+  const userId = getAuthenticatedUserId(req);
   const chirp = await readJsonBody(req);
 
   if (
