@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 
 const maxChirpLength = 140;
+const profaneWords = new Set(["kerfuffle", "sharbert", "fornax"]);
 
 export async function handlerValidateChirp(
   req: Request,
@@ -34,5 +35,8 @@ export async function handlerValidateChirp(
     return;
   }
 
-  res.json({ valid: true });
+  const cleanedBody = chirp.body.replace(/\S+/g, (word) =>
+    profaneWords.has(word.toLowerCase()) ? "****" : word,
+  );
+  res.json({ cleanedBody });
 }
