@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import { config } from "../config.js";
+import { ClientError } from "./errors.js";
 
 export function middlewareLogResponse(
   req: Request,
@@ -32,12 +33,16 @@ export function middlewareErrorHandler(
   res: Response,
   next: NextFunction,
 ): void {
-  console.log(err);
-
   if (res.headersSent) {
     next(err);
     return;
   }
 
+  if (err instanceof ClientError) {
+    res.status(err.statusCode).json({ error: err.message });
+    return;
+  }
+
+  console.log(err);
   res.status(500).json({ error: "Something went wrong on our end" });
 }
