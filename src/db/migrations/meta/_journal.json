@@ -15,6 +15,13 @@
       "when": 1798170991614,
       "tag": "0001_create_chirps",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798171312930,
+      "tag": "0002_add_hashed_password",
+      "breakpoints": true
     }
   ]
 }
