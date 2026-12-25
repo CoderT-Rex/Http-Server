@@ -40,6 +40,14 @@ export function getBearerToken(req: Request): string {
   }
 }
 
+export function getAPIKey(req: Request): string {
+  const match = req.get("Authorization")?.trim().match(/^ApiKey[ \t]+(\S+)$/i);
+  if (!match) {
+    throw new UnauthorizedError("Missing or invalid API key");
+  }
+  return match[1];
+}
+
 export function makeRefreshToken(): string {
   return randomBytes(32).toString("hex");
 }

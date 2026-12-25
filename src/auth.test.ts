@@ -5,6 +5,7 @@ import { BadRequestError, UnauthorizedError } from "./api/errors.js";
 import {
   checkPasswordHash,
   extractBearerToken,
+  getAPIKey,
   getBearerToken,
   hashPassword,
   makeAccessToken,
@@ -51,6 +52,31 @@ describe("Bearer tokens on Express requests", () => {
       expect(() => getBearerToken(req)).toThrow(UnauthorizedError);
     },
   );
+});
+
+describe("API keys on Express requests", () => {
+  it.each(["ApiKey TestKey-123", "  ApiKey   TestKey-123  ", "apikey\tTestKey-123"])(
+    "extracts the case-sensitive key from %j",
+    (authorization) => {
+      const req: Request = Object.create(express.request);
+      req.headers = { authorization };
+      expect(getAPIKey(req)).toBe("TestKey-123");
+    },
+  );
+
+  it.each([
+    undefined,
+    "",
+    "Bearer TestKey-123",
+    "ApiKey",
+    "ApiKey   ",
+    "ApiKeyTestKey-123",
+    "ApiKey first second",
+  ])("rejects an invalid API key header %j", (authorization) => {
+    const req: Request = Object.create(express.request);
+    req.headers = { authorization };
+    expect(() => getAPIKey(req)).toThrow(UnauthorizedError);
+  });
 });
 
 describe("Refresh tokens", () => {

@@ -6,6 +6,7 @@ type APIConfig = {
   port: number;
   platform: string | undefined;
   jwtSecret: string;
+  polkaKey: string;
   fileServerHits: number;
 };
 
@@ -32,6 +33,7 @@ export const config: { api: APIConfig; db: DBConfig } = {
     port,
     platform: process.env.PLATFORM,
     jwtSecret: envOrThrow("JWT_SECRET"),
+    polkaKey: envOrThrow("POLKA_KEY"),
     fileServerHits: 0,
   },
   db: {

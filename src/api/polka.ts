@@ -1,6 +1,9 @@
+import { timingSafeEqual } from "node:crypto";
 import type { Request, Response } from "express";
+import { getAPIKey } from "../auth.js";
+import { config } from "../config.js";
 import { upgradeUserToChirpyRed } from "../db/queries/users.js";
-import { BadRequestError, NotFoundError } from "./errors.js";
+import { BadRequestError, NotFoundError, UnauthorizedError } from "./errors.js";
 import { readJsonBody } from "./json.js";
 import { uuidPattern } from "./validation.js";
 
@@ -8,6 +11,12 @@ export async function handlerPolkaWebhook(
   req: Request,
   res: Response,
 ): Promise<void> {
+  const provided = Buffer.from(getAPIKey(req));
+  const expected = Buffer.from(config.api.polkaKey);
+  if (provided.length !== expected.length || !timingSafeEqual(provided, expected)) {
+    throw new UnauthorizedError("Missing or invalid API key");
+  }
+
   const webhook = await readJsonBody(req);
   if (
     typeof webhook !== "object" ||
