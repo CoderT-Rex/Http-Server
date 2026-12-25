@@ -2,7 +2,11 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import express from "express";
 import postgres from "postgres";
-import { handlerCreateChirp, handlerGetChirps } from "./api/chirps.js";
+import {
+  handlerCreateChirp,
+  handlerGetChirp,
+  handlerGetChirps,
+} from "./api/chirps.js";
 import { handlerMetrics } from "./api/metrics.js";
 import {
   middlewareErrorHandler,
@@ -29,6 +33,7 @@ app.use(middlewareLogResponse);
 app.get("/api/healthz", handlerReadiness);
 app.post("/api/users", handlerCreateUser);
 app.get("/api/chirps", handlerGetChirps);
+app.get("/api/chirps/:chirpId", handlerGetChirp);
 app.post("/api/chirps", handlerCreateChirp);
 
 app.get("/admin/metrics", handlerMetrics);

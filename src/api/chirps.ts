@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { createChirp, getChirps } from "../db/queries/chirps.js";
+import { createChirp, getChirp, getChirps } from "../db/queries/chirps.js";
 import { BadRequestError, NotFoundError } from "./errors.js";
 import { readJsonBody } from "./json.js";
 
@@ -13,6 +13,19 @@ export async function handlerGetChirps(
 ): Promise<void> {
   const chirps = await getChirps();
   res.status(200).json(chirps);
+}
+
+export async function handlerGetChirp(
+  req: Request<{ chirpId: string }>,
+  res: Response,
+): Promise<void> {
+  const { chirpId } = req.params;
+  const chirp = uuidPattern.test(chirpId) ? await getChirp(chirpId) : undefined;
+  if (!chirp) {
+    throw new NotFoundError("Chirp not found");
+  }
+
+  res.status(200).json(chirp);
 }
 
 export async function handlerCreateChirp(
