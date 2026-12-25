@@ -1,6 +1,6 @@
 import * as argon2 from "argon2";
 import jwt, { type JwtPayload } from "jsonwebtoken";
-import { UnauthorizedError } from "./api/errors.js";
+import { BadRequestError, UnauthorizedError } from "./api/errors.js";
 
 const issuer = "chirpy";
 const algorithm = "HS256";
@@ -15,6 +15,14 @@ export function checkPasswordHash(
   hash: string,
 ): Promise<boolean> {
   return argon2.verify(hash, password);
+}
+
+export function extractBearerToken(authorization: string | undefined): string {
+  const match = authorization?.trim().match(/^Bearer[ \t]+(\S+)$/i);
+  if (!match) {
+    throw new BadRequestError("Expected a Bearer token in the Authorization header");
+  }
+  return match[1];
 }
 
 export function makeJWT(

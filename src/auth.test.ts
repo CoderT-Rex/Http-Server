@@ -1,7 +1,36 @@
 import jwt from "jsonwebtoken";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { UnauthorizedError } from "./api/errors.js";
-import { checkPasswordHash, hashPassword, makeJWT, validateJWT } from "./auth.js";
+import { BadRequestError, UnauthorizedError } from "./api/errors.js";
+import {
+  checkPasswordHash,
+  extractBearerToken,
+  hashPassword,
+  makeJWT,
+  validateJWT,
+} from "./auth.js";
+
+describe("Bearer token extraction", () => {
+  it.each([
+    "Bearer AbC.def_123.X-Y",
+    "  Bearer   AbC.def_123.X-Y  ",
+    "\tbEaReR\tAbC.def_123.X-Y\t",
+  ])("extracts the token without changing its case from %j", (header) => {
+    expect(extractBearerToken(header)).toBe("AbC.def_123.X-Y");
+  });
+
+  it.each([
+    undefined,
+    "",
+    "   ",
+    "Basic token",
+    "Bearer",
+    "Bearer   ",
+    "Bearertoken",
+    "Bearer first second",
+  ])("rejects an invalid Authorization header %j", (header) => {
+    expect(() => extractBearerToken(header)).toThrow(BadRequestError);
+  });
+});
 
 describe("JWTs", () => {
   const secret = "test-only-signing-secret";
