@@ -1,6 +1,16 @@
 import type { Request, Response } from "express";
-import { createChirp, getChirp, getChirps } from "../db/queries/chirps.js";
-import { BadRequestError, NotFoundError, UnauthorizedError } from "./errors.js";
+import {
+  createChirp,
+  deleteChirp,
+  getChirp,
+  getChirps,
+} from "../db/queries/chirps.js";
+import {
+  BadRequestError,
+  ForbiddenError,
+  NotFoundError,
+  UnauthorizedError,
+} from "./errors.js";
 import { readJsonBody } from "./json.js";
 import { getAuthenticatedUserId, uuidPattern } from "./validation.js";
 
@@ -26,6 +36,27 @@ export async function handlerGetChirp(
   }
 
   res.status(200).json(chirp);
+}
+
+export async function handlerDeleteChirp(
+  req: Request<{ chirpId: string }>,
+  res: Response,
+): Promise<void> {
+  const userId = getAuthenticatedUserId(req);
+  const { chirpId } = req.params;
+  if (!uuidPattern.test(chirpId)) {
+    throw new NotFoundError("Chirp not found");
+  }
+
+  if (await deleteChirp(chirpId, userId)) {
+    res.status(204).end();
+    return;
+  }
+
+  if (!(await getChirp(chirpId))) {
+    throw new NotFoundError("Chirp not found");
+  }
+  throw new ForbiddenError("Only the author can delete this chirp");
 }
 
 export async function handlerCreateChirp(

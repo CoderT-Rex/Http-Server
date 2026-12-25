@@ -1,4 +1,4 @@
-import { asc, DrizzleQueryError, eq } from "drizzle-orm";
+import { and, asc, DrizzleQueryError, eq } from "drizzle-orm";
 import postgres from "postgres";
 import { db } from "../index.js";
 import { chirps, type NewChirp } from "../schema.js";
@@ -11,6 +11,17 @@ export async function getChirps() {
 
 export async function getChirp(chirpId: string) {
   return db.query.chirps.findFirst({ where: eq(chirps.id, chirpId) });
+}
+
+export async function deleteChirp(
+  chirpId: string,
+  userId: string,
+): Promise<boolean> {
+  const deleted = await db
+    .delete(chirps)
+    .where(and(eq(chirps.id, chirpId), eq(chirps.userId, userId)))
+    .returning({ id: chirps.id });
+  return deleted.length > 0;
 }
 
 export async function createChirp(chirp: NewChirp) {

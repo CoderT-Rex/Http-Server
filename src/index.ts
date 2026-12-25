@@ -4,6 +4,7 @@ import express from "express";
 import postgres from "postgres";
 import {
   handlerCreateChirp,
+  handlerDeleteChirp,
   handlerGetChirp,
   handlerGetChirps,
 } from "./api/chirps.js";
@@ -39,6 +40,7 @@ app.post("/api/refresh", handlerRefresh);
 app.post("/api/revoke", handlerRevoke);
 app.get("/api/chirps", handlerGetChirps);
 app.get("/api/chirps/:chirpId", handlerGetChirp);
+app.delete("/api/chirps/:chirpId", handlerDeleteChirp);
 app.post("/api/chirps", handlerCreateChirp);
 
 app.get("/admin/metrics", handlerMetrics);
