@@ -1,4 +1,5 @@
 import * as argon2 from "argon2";
+import type { Request } from "express";
 import jwt, { type JwtPayload } from "jsonwebtoken";
 import { BadRequestError, UnauthorizedError } from "./api/errors.js";
 
@@ -23,6 +24,18 @@ export function extractBearerToken(authorization: string | undefined): string {
     throw new BadRequestError("Expected a Bearer token in the Authorization header");
   }
   return match[1];
+}
+
+export function getBearerToken(req: Request): string {
+  const authorization = req.get("Authorization");
+  try {
+    return extractBearerToken(authorization);
+  } catch (error) {
+    if (error instanceof BadRequestError) {
+      throw new UnauthorizedError("Missing or invalid bearer token");
+    }
+    throw error;
+  }
 }
 
 export function makeJWT(

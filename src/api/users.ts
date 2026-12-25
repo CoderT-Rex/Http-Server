@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
-import { checkPasswordHash, hashPassword } from "../auth.js";
+import { checkPasswordHash, hashPassword, makeJWT } from "../auth.js";
+import { config } from "../config.js";
 import { createUser, getUserByEmail } from "../db/queries/users.js";
 import type { User } from "../db/schema.js";
 import { BadRequestError, ConflictError, UnauthorizedError } from "./errors.js";
@@ -7,6 +8,9 @@ import { readJsonBody } from "./json.js";
 
 type Credentials = { email: string; password: string };
 type UserResponse = Omit<User, "hashedPassword">;
+
+const maxTokenLifetimeSeconds = 60 * 60;
+const invalidCredentials = "incorrect email or password";
 
 function hasCredentials(body: unknown): body is Credentials {
   return (
@@ -46,11 +50,7 @@ export async function handlerCreateUser(
   res.status(201).json(userResponse(user));
 }
 
-async function authenticate(body: unknown): Promise<User | undefined> {
-  if (!hasCredentials(body)) {
-    return undefined;
-  }
-
+async function authenticate(body: Credentials): Promise<User | undefined> {
   const user = await getUserByEmail(body.email);
   if (!user || user.hashedPassword === "unset") {
     // Do comparable work even when there is no password hash to verify.
@@ -64,10 +64,22 @@ async function authenticate(body: unknown): Promise<User | undefined> {
 
 export async function handlerLogin(req: Request, res: Response): Promise<void> {
   const body = await readJsonBody(req);
-  const user = await authenticate(body).catch(() => undefined);
-  if (!user) {
-    throw new UnauthorizedError("incorrect email or password");
+  if (!hasCredentials(body)) {
+    throw new UnauthorizedError(invalidCredentials);
   }
 
-  res.status(200).json(userResponse(user));
+  const user = await authenticate(body).catch(() => undefined);
+  if (!user) {
+    throw new UnauthorizedError(invalidCredentials);
+  }
+
+  const requestedSeconds =
+    "expiresInSeconds" in body ? body.expiresInSeconds : maxTokenLifetimeSeconds;
+  if (typeof requestedSeconds !== "number" || !Number.isFinite(requestedSeconds)) {
+    throw new BadRequestError("expiresInSeconds must be a number");
+  }
+
+  const expiresIn = Math.min(requestedSeconds, maxTokenLifetimeSeconds);
+  const token = makeJWT(user.id, expiresIn, config.api.jwtSecret);
+  res.status(200).json({ ...userResponse(user), token });
 }

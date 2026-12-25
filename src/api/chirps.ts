@@ -1,6 +1,8 @@
 import type { Request, Response } from "express";
+import { getBearerToken, validateJWT } from "../auth.js";
+import { config } from "../config.js";
 import { createChirp, getChirp, getChirps } from "../db/queries/chirps.js";
-import { BadRequestError, NotFoundError } from "./errors.js";
+import { BadRequestError, NotFoundError, UnauthorizedError } from "./errors.js";
 import { readJsonBody } from "./json.js";
 
 const maxChirpLength = 140;
@@ -32,6 +34,11 @@ export async function handlerCreateChirp(
   req: Request,
   res: Response,
 ): Promise<void> {
+  const userId = validateJWT(getBearerToken(req), config.api.jwtSecret);
+  if (!uuidPattern.test(userId)) {
+    throw new UnauthorizedError("Invalid token subject");
+  }
+
   const chirp = await readJsonBody(req);
 
   if (
@@ -47,20 +54,12 @@ export async function handlerCreateChirp(
     throw new BadRequestError(`Chirp is too long. Max length is ${maxChirpLength}`);
   }
 
-  if (
-    !("userId" in chirp) ||
-    typeof chirp.userId !== "string" ||
-    !uuidPattern.test(chirp.userId)
-  ) {
-    throw new BadRequestError("A valid userId is required");
-  }
-
   const cleanedBody = chirp.body.replace(/\S+/g, (word) =>
     profaneWords.has(word.toLowerCase()) ? "****" : word,
   );
-  const created = await createChirp({ body: cleanedBody, userId: chirp.userId });
+  const created = await createChirp({ body: cleanedBody, userId });
   if (!created) {
-    throw new NotFoundError("User not found");
+    throw new UnauthorizedError("Invalid token subject");
   }
 
   res.status(201).json(created);

@@ -5,6 +5,7 @@ process.loadEnvFile();
 type APIConfig = {
   port: number;
   platform: string | undefined;
+  jwtSecret: string;
   fileServerHits: number;
 };
 
@@ -30,6 +31,7 @@ export const config: { api: APIConfig; db: DBConfig } = {
   api: {
     port,
     platform: process.env.PLATFORM,
+    jwtSecret: envOrThrow("JWT_SECRET"),
     fileServerHits: 0,
   },
   db: {

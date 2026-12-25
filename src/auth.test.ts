@@ -1,9 +1,11 @@
+import express, { type Request } from "express";
 import jwt from "jsonwebtoken";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { BadRequestError, UnauthorizedError } from "./api/errors.js";
 import {
   checkPasswordHash,
   extractBearerToken,
+  getBearerToken,
   hashPassword,
   makeJWT,
   validateJWT,
@@ -30,6 +32,23 @@ describe("Bearer token extraction", () => {
   ])("rejects an invalid Authorization header %j", (header) => {
     expect(() => extractBearerToken(header)).toThrow(BadRequestError);
   });
+});
+
+describe("Bearer tokens on Express requests", () => {
+  it("reads the token from the Authorization header", () => {
+    const req: Request = Object.create(express.request);
+    req.headers = { authorization: "Bearer AbC.def_123.X-Y" };
+    expect(getBearerToken(req)).toBe("AbC.def_123.X-Y");
+  });
+
+  it.each([undefined, "Basic token", "Bearer "])(
+    "treats %j as an unauthorized request",
+    (authorization) => {
+      const req: Request = Object.create(express.request);
+      req.headers = { authorization };
+      expect(() => getBearerToken(req)).toThrow(UnauthorizedError);
+    },
+  );
 });
 
 describe("JWTs", () => {
