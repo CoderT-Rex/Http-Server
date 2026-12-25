@@ -1,4 +1,4 @@
-import { DrizzleQueryError, eq } from "drizzle-orm";
+import { and, DrizzleQueryError, eq } from "drizzle-orm";
 import postgres from "postgres";
 import { ConflictError } from "../../api/errors.js";
 import { db } from "../index.js";
@@ -38,6 +38,25 @@ export async function updateUser(
     }
     throw error;
   }
+}
+
+export async function upgradeUserToChirpyRed(userId: string): Promise<boolean> {
+  const [upgraded] = await db
+    .update(users)
+    .set({ isChirpyRed: true })
+    .where(and(eq(users.id, userId), eq(users.isChirpyRed, false)))
+    .returning({ id: users.id });
+
+  if (upgraded) {
+    return true;
+  }
+
+  // A retry for an existing member succeeds without changing updatedAt.
+  const user = await db.query.users.findFirst({
+    columns: { isChirpyRed: true },
+    where: eq(users.id, userId),
+  });
+  return user?.isChirpyRed ?? false;
 }
 
 export async function deleteAllUsers(): Promise<void> {

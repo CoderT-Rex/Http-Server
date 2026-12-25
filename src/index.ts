@@ -14,6 +14,7 @@ import {
   middlewareLogResponse,
   middlewareMetricsInc,
 } from "./api/middleware.js";
+import { handlerPolkaWebhook } from "./api/polka.js";
 import { handlerReadiness } from "./api/readiness.js";
 import { handlerRefresh, handlerRevoke } from "./api/refreshTokens.js";
 import { handlerReset } from "./api/reset.js";
@@ -38,6 +39,7 @@ app.put("/api/users", handlerUpdateUser);
 app.post("/api/login", handlerLogin);
 app.post("/api/refresh", handlerRefresh);
 app.post("/api/revoke", handlerRevoke);
+app.post("/api/polka/webhooks", handlerPolkaWebhook);
 app.get("/api/chirps", handlerGetChirps);
 app.get("/api/chirps/:chirpId", handlerGetChirp);
 app.delete("/api/chirps/:chirpId", handlerDeleteChirp);

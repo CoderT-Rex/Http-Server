@@ -31,8 +31,9 @@ function hasCredentials(body: unknown): body is Credentials {
   );
 }
 
-function userResponse({ id, email, createdAt, updatedAt }: User): UserResponse {
-  return { id, email, createdAt, updatedAt };
+function userResponse(user: User): UserResponse {
+  const { id, email, createdAt, updatedAt, isChirpyRed } = user;
+  return { id, email, createdAt, updatedAt, isChirpyRed };
 }
 
 async function readUserCredentials(req: Request) {
