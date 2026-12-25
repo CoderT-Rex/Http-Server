@@ -1,16 +1,17 @@
-import { and, asc, DrizzleQueryError, eq } from "drizzle-orm";
+import { and, asc, desc, DrizzleQueryError, eq } from "drizzle-orm";
 import postgres from "postgres";
 import { db } from "../index.js";
 import { chirps, type NewChirp } from "../schema.js";
 
 const foreignKeyViolation = "23503";
 
-export async function getChirps(authorId?: string) {
+export async function getChirps(authorId?: string, sort: "asc" | "desc" = "asc") {
+  const order = sort === "desc" ? desc : asc;
   return db
     .select()
     .from(chirps)
     .where(authorId === undefined ? undefined : eq(chirps.userId, authorId))
-    .orderBy(asc(chirps.createdAt));
+    .orderBy(order(chirps.createdAt));
 }
 
 export async function getChirp(chirpId: string) {

@@ -21,7 +21,7 @@ export async function handlerGetChirps(
   req: Request,
   res: Response,
 ): Promise<void> {
-  const { authorId } = req.query;
+  const { authorId, sort } = req.query;
   if (
     authorId !== undefined &&
     (typeof authorId !== "string" || !uuidPattern.test(authorId))
@@ -29,7 +29,11 @@ export async function handlerGetChirps(
     throw new BadRequestError("authorId must be a single UUID");
   }
 
-  const chirps = await getChirps(authorId);
+  if (sort !== undefined && sort !== "asc" && sort !== "desc") {
+    throw new BadRequestError("sort must be asc or desc");
+  }
+
+  const chirps = await getChirps(authorId, sort);
   res.status(200).json(chirps);
 }
 
